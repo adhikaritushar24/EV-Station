@@ -21,9 +21,22 @@ export default function App() {
   const [geoError, setGeoError] = useState(null);
   const [selectedStation, setSelectedStation] = useState(null);
   const [routeTarget, setRouteTarget] = useState(null);
+  const [algorithm, setAlgorithm] = useState("dijkstra");
+
+  // Algorithm-specific options
+  const [algoOptions, setAlgoOptions] = useState({
+    sortKey: "distance", // for merge-sort: "distance" | "price" | "rating"
+    radiusKm: 5, // for bfs: 5 | 10 | Infinity
+  });
 
   const stations = userLocation
-    ? sortByDistance(rawStations, userLocation[0], userLocation[1])
+    ? sortByDistance(
+        rawStations,
+        userLocation[0],
+        userLocation[1],
+        algorithm,
+        algoOptions,
+      )
     : rawStations;
 
   const handleLocate = useCallback(() => {
@@ -58,12 +71,25 @@ export default function App() {
     setSelectedStation(station);
   }, []);
 
+  const handleAlgorithmChange = useCallback((newAlgo) => {
+    setAlgorithm(newAlgo);
+    setRouteTarget(null);
+  }, []);
+
+  const handleAlgoOptionsChange = useCallback((opts) => {
+    setAlgoOptions((prev) => ({ ...prev, ...opts }));
+  }, []);
+
   const nearestStation =
     userLocation && stations.length > 0 ? stations[0] : null;
 
   return (
     <div className="app">
-      <Header nearestStation={nearestStation} userLocation={userLocation} />
+      <Header
+        nearestStation={nearestStation}
+        userLocation={userLocation}
+        algorithm={algorithm}
+      />
 
       <div className="app-body">
         <Sidebar
@@ -75,6 +101,10 @@ export default function App() {
           onSimulateLocation={handleSimulate}
           onShowRoute={handleShowRoute}
           activeStation={selectedStation}
+          algorithm={algorithm}
+          onAlgorithmChange={handleAlgorithmChange}
+          algoOptions={algoOptions}
+          onAlgoOptionsChange={handleAlgoOptionsChange}
         />
         <Map
           stations={stations}
@@ -83,6 +113,8 @@ export default function App() {
           onSelectStation={setSelectedStation}
           routeTarget={routeTarget}
           onShowRoute={handleShowRoute}
+          algorithm={algorithm}
+          algoOptions={algoOptions}
         />
       </div>
 

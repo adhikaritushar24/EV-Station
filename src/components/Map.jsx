@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -13,7 +13,6 @@ import { DEHRADUN_CENTER, DEFAULT_ZOOM } from "../data/stations";
 import { formatDistance, getAvailabilityStatus } from "../utils/distance";
 import "./Map.css";
 
-// Fix default marker icons
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl:
@@ -62,6 +61,28 @@ function FlyTo({ position }) {
   return null;
 }
 
+// Fetch real road route from OSRM (free, no API key needed)
+async function fetchRoadRoute(from, to) {
+  const url = `https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`;
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.code === "Ok" && data.routes.length > 0) {
+      const route = data.routes[0];
+      // GeoJSON coords are [lng, lat], convert to [lat, lng] for Leaflet
+      const coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      return {
+        coords,
+        distanceKm: route.distance / 1000,
+        durationSec: route.duration,
+      };
+    }
+  } catch (e) {
+    console.error("OSRM route error:", e);
+  }
+  return null;
+}
+
 export default function Map({
   stations,
   userLocation,
@@ -69,22 +90,60 @@ export default function Map({
   onSelectStation,
   routeTarget,
   onShowRoute,
+  algorithm,
+  algoDetails,
 }) {
   const nearestId = userLocation && stations.length > 0 ? stations[0].id : null;
 
-  const routePoints =
-    userLocation && routeTarget
-      ? [userLocation, [routeTarget.lat, routeTarget.lng]]
-      : null;
+  const [roadRoute, setRoadRoute] = useState(null);
+  const [routeLoading, setRouteLoading] = useState(false);
+  const prevRouteTarget = useRef(null);
+
+  useEffect(() => {
+    if (!routeTarget || !userLocation) {
+      setRoadRoute(null);
+      return;
+    }
+    // Skip if same target
+    if (prevRouteTarget.current?.id === routeTarget.id) return;
+    prevRouteTarget.current = routeTarget;
+
+    setRouteLoading(true);
+    fetchRoadRoute(userLocation, [routeTarget.lat, routeTarget.lng]).then(
+      (result) => {
+        setRoadRoute(result);
+        setRouteLoading(false);
+      },
+    );
+  }, [routeTarget, userLocation]);
 
   return (
     <div className="map-wrapper">
+      {routeLoading && (
+        <div className="route-loading-badge">
+          <span className="route-spinner" /> Fetching road route…
+        </div>
+      )}
+
+      {roadRoute && routeTarget && (
+        <div className="route-info-bar">
+          <span className="route-info-item">
+            🛣️ <strong>{roadRoute.distanceKm.toFixed(1)} km</strong> by road
+          </span>
+          <span className="route-info-sep">·</span>
+          <span className="route-info-item">
+            ⏱ <strong>{formatDuration(roadRoute.durationSec)}</strong> drive
+          </span>
+          <span className="route-info-sep">·</span>
+          <span className="route-info-dest">📍 {routeTarget.name}</span>
+        </div>
+      )}
+
       <MapContainer
         center={DEHRADUN_CENTER}
         zoom={DEFAULT_ZOOM}
         className="leaflet-map"
       >
-        {/* 🌿 Light Green attractive map tiles */}
         <TileLayer
           url="https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.png"
           attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openstreetmap.org">OpenStreetMap</a>'
@@ -122,16 +181,16 @@ export default function Map({
           </>
         )}
 
-        {/* Route line */}
-        {routePoints && (
+        {/* Real road route polyline */}
+        {roadRoute && (
           <Polyline
-            positions={routePoints}
+            positions={roadRoute.coords}
             pathOptions={{
-              color: "#059669",
-              weight: 4,
-              opacity: 0.8,
-              dashArray: "8 6",
+              color: "#2563EB",
+              weight: 5,
+              opacity: 0.85,
               lineCap: "round",
+              lineJoin: "round",
             }}
           />
         )}
@@ -180,7 +239,7 @@ export default function Map({
                   {userLocation && s.distance !== undefined && (
                     <div className="popup-dist">
                       <span>📏 {formatDistance(s.distance)}</span>
-                      <span>from you</span>
+                      <span>straight-line</span>
                     </div>
                   )}
 
@@ -197,7 +256,7 @@ export default function Map({
                       className="popup-route-btn"
                       onClick={() => onShowRoute(s)}
                     >
-                      🗺 Get Directions
+                      🛣️ Get Road Directions
                     </button>
                   )}
                 </div>
@@ -208,4 +267,12 @@ export default function Map({
       </MapContainer>
     </div>
   );
+}
+
+function formatDuration(seconds) {
+  const m = Math.round(seconds / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  return `${h}h ${rem}m`;
 }

@@ -9,7 +9,6 @@
   height: 100%;
 }
 
-/* Green tint overlay on map for extra green feel */
 .map-wrapper::after {
   content: "";
   position: absolute;
@@ -19,7 +18,111 @@
   z-index: 400;
 }
 
-/* Popup */
+/* ── Route loading badge ── */
+.route-loading-badge {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: white;
+  border: 1.5px solid #bfdbfe;
+  color: #2563eb;
+  padding: 8px 18px;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: "Outfit", sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.15);
+  animation: fadeInDown 0.3s ease;
+}
+
+.route-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #bfdbfe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Route info bar (shows distance + duration) ── */
+.route-info-bar {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: white;
+  border: 1.5px solid #bfdbfe;
+  padding: 10px 20px;
+  border-radius: 30px;
+  font-size: 13px;
+  font-family: "Outfit", sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 24px rgba(37, 99, 235, 0.12);
+  animation: slideUp 0.35s ease;
+  max-width: 90%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateX(-50%) translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeInDown {
+  from {
+    transform: translateX(-50%) translateY(-8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+}
+
+.route-info-item {
+  color: #1e3a8a;
+  font-weight: 500;
+}
+
+.route-info-item strong {
+  color: #2563eb;
+}
+
+.route-info-sep {
+  color: #93c5fd;
+}
+
+.route-info-dest {
+  color: #6b7280;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Popup ── */
 .popup-box {
   font-family: "Outfit", sans-serif;
   width: 240px;
@@ -110,7 +213,7 @@
 .popup-route-btn {
   width: 100%;
   padding: 9px;
-  background: linear-gradient(135deg, #059669, #047857);
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: white;
   border: none;
   border-radius: 8px;
@@ -123,10 +226,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.3);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
 }
 .popup-route-btn:hover {
-  background: linear-gradient(135deg, #047857, #065f46);
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.4);
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
   transform: translateY(-1px);
 }
